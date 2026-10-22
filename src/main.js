@@ -1,0 +1,111 @@
+import { generateMap } from './map.js';
+import { createHost, joinServer } from './net.js';
+import { createRenderer, SQUAD_COLORS } from './render.js';
+import { WEAPON_ORDER, MAX_PLAYERS } from './config.js';
+
+const $ = (id) => document.getElementById(id);
+const canvas = $('game');
+let sess = null;
+let renderer = null;
+let map = null;
+let started = false;
+
+const show = (id) => ['menu', 'lobby', 'results'].forEach((p) => $(p).classList.toggle('hidden', p !== id));
+const hideAll = () => show(null);
+
+function fail(msg) {
+  if (started) { alert(msg); location.reload(); return; }
+  $('menuError').textContent = $('lobbyError').textContent = msg;
+  if (sess) { sess.close(); sess = null; }
+  show('menu');
+}
+
+function renderLobby(l, isHost) {
+  show('lobby');
+  $('lobbyTitle').textContent = `Server "${l.server}" — ${l.players.length}/${l.max} players`;
+  $('lobbyList').innerHTML = '';
+  for (const p of l.players) { const li = document.createElement('li'); li.textContent = p.name; $('lobbyList').appendChild(li); }
+  $('startBtn').classList.toggle('hidden', !isHost);
+  $('lobbyNote').textContent = isHost ? 'Share the server name with your friends, then start the match.' : 'Waiting for the host to start…';
+}
+
+const callbacks = (isHost) => ({
+  onLobby: (l) => renderLobby(l, isHost),
+  onStart: ({ seed }) => beginMatch(seed),
+  onSnapshot: (s) => { renderer && renderer.onSnapshot(s); if (s.over && s.board) showBoard(s.board); },
+  onError: fail,
+  onClose: () => fail('Disconnected from the server.'),
+});
+
+$('createBtn').onclick = () => {
+  const serverName = $('hostName').value.trim();
+  if (!serverName || !/[a-z0-9]/i.test(serverName)) return fail('Enter a server name (letters or numbers).');
+  $('menuError').textContent = '';
+  sess = createHost({ ...callbacks(true), serverName, maxPlayers: +$('hostMax').value || MAX_PLAYERS, playerName: $('playerName').value });
+};
+$('joinBtn').onclick = () => {
+  const serverName = $('joinName').value.trim();
+  if (!serverName || !/[a-z0-9]/i.test(serverName)) return fail('Enter the server name to join.');
+  $('menuError').textContent = '';
+  sess = joinServer({ ...callbacks(false), serverName, playerName: $('playerName').value });
+};
+$('startBtn').onclick = () => sess && sess.start && sess.start();
+$('againBtn').onclick = () => location.reload();
+
+function showBoard(board) {
+  $('boardBody').innerHTML = '';
+  for (const r of board) {
+    const tr = document.createElement('tr');
+    const cells = [r.placement === 1 ? '🏆 1' : r.placement, r.name, `#${r.squad + 1}`, r.kills, r.damage, `${Math.floor(r.time / 60)}:${String(r.time % 60).padStart(2, '0')}`];
+    cells.forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; if (i === 2) td.style.color = SQUAD_COLORS[r.squad % SQUAD_COLORS.length]; tr.appendChild(td); });
+    $('boardBody').appendChild(tr);
+  }
+  setTimeout(() => show('results'), 2500);
+}
+
+// ---- match + input ----
+const keys = new Set();
+const mouse = { x: 0, y: 0, down: false };
+let pending = { reload: false, grenade: false, slot: null };
+
+function beginMatch(seed) {
+  started = true;
+  map = generateMap(seed);
+  renderer = createRenderer(canvas, map);
+  hideAll();
+  requestAnimationFrame(frame);
+  setInterval(sendInput, 50);
+}
+
+function sendInput() {
+  if (!sess || !started) return;
+  const rect = canvas.getBoundingClientRect();
+  sess.sendInput({
+    mx: (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0),
+    my: (keys.has('s') ? 1 : 0) - (keys.has('w') ? 1 : 0),
+    aim: Math.atan2(mouse.y - (rect.top + rect.height / 2), mouse.x - (rect.left + rect.width / 2)),
+    fire: mouse.down,
+    ...pending,
+  });
+  pending = { reload: false, grenade: false, slot: null };
+}
+
+function frame() {
+  renderer.draw(sess && sess.id);
+  requestAnimationFrame(frame);
+}
+
+addEventListener('keydown', (e) => {
+  if (!started || e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase();
+  keys.add(k);
+  if (k === 'r') pending.reload = true;
+  if (k === 'g') pending.grenade = true;
+  if (/^[1-5]$/.test(k)) pending.slot = WEAPON_ORDER[+k - 1];
+});
+addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+addEventListener('blur', () => { keys.clear(); mouse.down = false; });
+addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
+canvas.addEventListener('mousedown', () => { mouse.down = true; });
+addEventListener('mouseup', () => { mouse.down = false; });
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());

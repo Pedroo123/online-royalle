@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Online Royalle</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="menu" class="panel">
+    <h1>Online Royalle</h1>
+    <p class="hint">No account needed. Squads of 3, up to 7 squads. Last one standing wins.</p>
+    <label>Your name <input id="playerName" maxlength="16" value="Player"></label>
+    <fieldset>
+      <legend>Create a server (you host it)</legend>
+      <label>Server name <input id="hostName" maxlength="24" placeholder="my-server"></label>
+      <label>Max players (1-21) <input id="hostMax" type="number" min="1" max="21" value="21"></label>
+      <button id="createBtn">Create &amp; go</button>
+    </fieldset>
+    <fieldset>
+      <legend>Join a server</legend>
+      <label>Server name <input id="joinName" maxlength="24" placeholder="my-server"></label>
+      <button id="joinBtn">Join</button>
+    </fieldset>
+    <p id="menuError" class="error"></p>
+    <p class="hint">Controls: WASD move · mouse aim · click fire / punch · R reload · 1-5 weapons · G grenade.<br>
+      Break barrels, furniture and search bushes for loot. Keep the host's tab open and in the foreground.</p>
+  </div>
+
+  <div id="lobby" class="panel hidden">
+    <h2 id="lobbyTitle"></h2>
+    <ul id="lobbyList"></ul>
+    <button id="startBtn" class="hidden">Start match</button>
+    <p id="lobbyNote" class="hint"></p>
+    <p id="lobbyError" class="error"></p>
+  </div>
+
+  <div id="results" class="panel hidden">
+    <h2>Scoreboard</h2>
+    <table><thead><tr><th>#</th><th>Player</th><th>Squad</th><th>Kills</th><th>Damage</th><th>Survived</th></tr></thead><tbody id="boardBody"></tbody></table>
+    <button id="againBtn">Back to menu</button>
+  </div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
