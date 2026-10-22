@@ -1,0 +1,42 @@
+// Shared constants for the whole game (host simulation + client rendering).
+
+export const WORLD = { w: 3200, h: 3200 };
+export const TICK = 30; // simulation ticks per second
+export const SNAP_RATE = 20; // snapshots per second sent to clients
+
+export const SQUAD_SIZE = 3;
+export const MAX_SQUADS = 7;
+export const MAX_PLAYERS = SQUAD_SIZE * MAX_SQUADS;
+
+export const PLAYER = { radius: 14, speed: 190, hp: 100 };
+
+export const VEST_PER_PICKUP = 10;
+export const VEST_MAX = 50;
+export const GRENADE_MAX = 2;
+
+// Weapons. `mag` is the magazine size, `dmg` is the damage per bullet/pellet/hit,
+// `rate` is shots per second, `spread` is the total cone angle in radians.
+export const WEAPONS = {
+  fists: { name: 'Fists', melee: true, dmg: 6, rate: 2, range: 40 },
+  pistol: { name: 'Pistol 9mm', dmg: 20, mag: 9, rate: 2.5, speed: 1100, range: 700, spread: 0.03, pellets: 1, reload: 1.2 },
+  shotgun: { name: 'Shotgun', dmg: 11, mag: 6, rate: 1, speed: 1000, range: 380, spread: 0.35, pellets: 8, reload: 2.4 },
+  smg: { name: 'SMG', dmg: 8, mag: 20, rate: 9, speed: 1000, range: 560, spread: 0.12, pellets: 1, reload: 1.6 },
+  m4a1: { name: 'M4A1', dmg: 15, mag: 12, rate: 6, speed: 1300, range: 900, spread: 0.04, pellets: 1, reload: 2 },
+};
+export const WEAPON_ORDER = ['fists', 'pistol', 'shotgun', 'm4a1', 'smg'];
+
+export const GRENADE = { fuse: 2, radius: 130, dmg: 90, speed: 900, cooldown: 0.5 };
+
+// Storm / safe zone. The zone closes every 3 minutes and the whole map is
+// contaminated after 12 minutes. Anything outside the zone takes 5 hp/s.
+export const ZONE = {
+  center: { x: WORLD.w / 2, y: WORLD.h / 2 },
+  radii: [1600, 1150, 750, 380, 0],
+  interval: 180,
+  closeTime: 20, // seconds spent closing, ending exactly on each interval mark
+  maxTime: 720,
+  dps: 5,
+};
+
+// One supply drop per match, at least `minDistance` from every living player.
+export const DROP = { at: 60, fall: 15, minDistance: 430 };

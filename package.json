@@ -1,0 +1,11 @@
+{
+  "name": "online-royalle",
+  "version": "1.0.0",
+  "description": "Browser battle royale. Servers are hosted by the player who creates them (peer-to-peer).",
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8080",
+    "test": "node --test test/game.test.js"
+  },
+  "license": "Apache-2.0"
+}
