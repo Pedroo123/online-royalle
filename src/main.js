@@ -1,7 +1,7 @@
 import { generateMap } from './map.js';
 import { createHost, joinServer } from './net.js';
 import { createRenderer, SQUAD_COLORS } from './render.js';
-import { WEAPON_ORDER, MAX_PLAYERS } from './config.js';
+import { WEAPON_ORDER, MAX_PLAYERS, worldFor } from './config.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');

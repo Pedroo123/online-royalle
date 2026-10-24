@@ -41,12 +41,12 @@ export const ZONE = {
 export const DROP = { interval: 300, fall: 15 };
 
 // ** Functions **
-export function worldSizeBasedOnPlayers(players) {
+export function worldFor(players) {
   const side = Math.min(5600, 2000 + 200 * players);
   return { w: side, h: side };
 }
 
-export function zoneBehavior(world) {
+export function zoneFor(world) {
   const { w, h } = world;
 
   return {

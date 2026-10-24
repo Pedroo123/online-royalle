@@ -1,4 +1,4 @@
-import { WORLD, TICK, PLAYER, WEAPONS, GRENADE, GRENADE_MAX, VEST_MAX, VEST_PER_PICKUP, ZONE, DROP, SQUAD_SIZE, MAX_SQUADS } from './config.js';
+import { TICK, PLAYER, WEAPONS, GRENADE, GRENADE_MAX, VEST_MAX, VEST_PER_PICKUP, DROP, SQUAD_SIZE, MAX_SQUADS, worldFor, zoneFor } from './config.js';
 import { generateMap, mulberry32 } from './map.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -12,8 +12,8 @@ export function assignSquads(count) {
   return Array.from({ length: count }, (_, i) => i % squads);
 }
 
-export function zoneAt(t) {
-  const { radii, interval, closeTime, maxTime, center } = ZONE;
+export function zoneAt(t, zone) {
+  const { radii, interval, closeTime, maxTime, center } = zone;
   let r = radii[0];
   let nextShrink = interval - closeTime;
   let closing = false;
@@ -25,7 +25,7 @@ export function zoneAt(t) {
     r = radii[k];
     nextShrink = null;
   }
-  return { x: center.x, y: center.y, r, closing, nextShrink, full: t >= maxTime };
+  return { x: center.x, y: center.y, r, closing, nextShrink, full: t >= interval * (radii.length - 1) || t >= maxTime };
 }
 
 function pushOut(p, r, rect) {
@@ -76,9 +76,11 @@ function segCircle(x1, y1, x2, y2, cx, cy, r) {
 
 export class Game {
   constructor({ seed, players }) {
-    this.seed = seed;
+    this.world = worldFor(players.length);
+    this.zoneCfg = zoneFor(this.world);
     this.rng = mulberry32((seed ^ 0x9e3779b9) >>> 0);
-    this.map = generateMap(seed);
+    this.seed = seed;
+    this.map = generateMap(seed, this.world);
     this.obs = this.map.obstacles;
     this.hp = this.obs.map((o) => o.hp);
     this.broken = new Set();
@@ -92,6 +94,8 @@ export class Game {
     this.drop = null;
     this.events = [];
     this.initialCount = players.length;
+    this.world = worldFor(players.length);
+    this.zoneCfg = zoneFor(this.world);
     const squads = assignSquads(players.length);
     const nSquads = Math.max(...squads, 0) + 1;
     this.players = players.map((pl, i) => ({
@@ -106,8 +110,8 @@ export class Game {
       for (let tries = 0; tries < 60; tries++) {
         const ang = base + (this.rng() - 0.5) * 0.15;
         const rad = 1100 + (this.rng() - 0.5) * 100;
-        p.x = ZONE.center.x + Math.cos(ang) * rad + (this.rng() - 0.5) * 80;
-        p.y = ZONE.center.y + Math.sin(ang) * rad + (this.rng() - 0.5) * 80;
+        p.x = this.zoneCfg.center.x + Math.cos(ang) * rad + (this.rng() - 0.5) * 80;
+        p.y = this.zoneCfg.center.y + Math.sin(ang) * rad + (this.rng() - 0.5) * 80;
         if (!this.obs.some((o) => this._rectDist(o, p.x, p.y) < PLAYER.radius + 20)) break;
       }
     }
@@ -159,16 +163,12 @@ export class Game {
       p.x += (i.mx / Math.max(1, len)) * PLAYER.speed * dt;
       p.y += (i.my / Math.max(1, len)) * PLAYER.speed * dt;
     }
-    p.x = clamp(p.x, PLAYER.radius, WORLD.w - PLAYER.radius);
-    p.y = clamp(p.y, PLAYER.radius, WORLD.h - PLAYER.radius);
+    p.x = clamp(p.x, PLAYER.radius, this.world.w - PLAYER.radius);
+    p.y = clamp(p.y, PLAYER.radius, this.world.h - PLAYER.radius);
     for (const o of this.obs) if (!this.broken.has(o.id)) pushOut(p, PLAYER.radius, o);
 
     if (i.slot && i.slot !== p.cur && (i.slot === 'fists' || p.guns[i.slot])) {
       p.cur = i.slot; p.reload = 0;
-    }
-
-    if (z.full || Math.hypot(p.x - z.x, p.y - z.y) > z.r) {
-      p.hp -= this.zoneCfg.dps * dt;
     }
 
     i.slot = null;
@@ -204,7 +204,7 @@ export class Game {
     }
     const z = this.zone;
     if (z.full || Math.hypot(p.x - z.x, p.y - z.y) > z.r) {
-      p.hp -= ZONE.dps * dt;
+      p.hp -= this.zoneCfg.dps * dt;
       if (p.hp <= 0) this._die(p, null);
     }
   }
@@ -232,7 +232,7 @@ export class Game {
     p.cd = 1 / w.rate;
     for (let n = 0; n < w.pellets; n++) {
       const ang = p.a + (this.rng() - 0.5) * w.spread;
-      this.bullets.push({ id: this.nextId++, owner: p.id, squad: p.squad, x: p.x, y: p.y, vx: Math.cos(ang) * w.speed, vy: Math.sin(ang) * w.speed, dmg: w.dmg, left: w.range, w: p.cur });
+      this.bullets.push({ id: this.nextId++, owner: p.id, squad: p.squad, x: p.x, y: p.y, vx: Math.cos(ang) * w.speed, vy: Math.sin(ang) * w.speed, dmg: w.dmg, left: w.range});
     }
     if (g.mag === 0) this._startReload(p);
   }
@@ -300,7 +300,7 @@ export class Game {
   // ---- loot ----
   _addLoot(item, x, y) {
     const a = this.rng() * Math.PI * 2, d = 8 + this.rng() * 22;
-    this.loot.push({ id: this.nextId++, x: clamp(x + Math.cos(a) * d, 10, WORLD.w - 10), y: clamp(y + Math.sin(a) * d, 10, WORLD.h - 10), ...item });
+    this.loot.push({ id: this.nextId++, x: clamp(x + Math.cos(a) * d, 10, this.world.w - 10), y: clamp(y + Math.sin(a) * d, 10, this.world.h - 10), ...item });
   }
 
   _spawnLoot(x, y) {

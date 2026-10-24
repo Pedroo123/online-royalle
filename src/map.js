@@ -22,6 +22,12 @@ export function generateMap(seed, WORLD) {
   const maxBarrels = Math.round(60 * scale);
   const maxBushes = Math.round(70 * scale);
 
+  const rnd = mulberry32(seed);
+  const between = (a, b) => a + rnd() * (b - a);
+  const obstacles = [];
+  const houses = [];
+  const add = (kind, x, y, w, h, hp, extra = {}) => obstacles.push({ id: obstacles.length, kind, x, y, w, h, hp, ...extra });
+
   for (let tries = 0; tries < 400 && houses.length < maxHouses; tries++) {
     const w = Math.round(between(220, 320));
     const h = Math.round(between(220, 320));
