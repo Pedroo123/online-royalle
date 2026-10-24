@@ -4,11 +4,12 @@ export const SQUAD_COLORS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb
 const GUN_COLORS = { pistol: '#ddd', shotgun: '#c98', smg: '#9cf', m4a1: '#333' };
 const LOOT_COLORS = { gun: '#ffd23f', ammo: '#d9d9d9', vest: '#4fc3f7', grenade: '#8bc34a' };
 
-export function createRenderer(canvas, map) {
+export function createRenderer(canvas, map, WORLD) {
   const ctx = canvas.getContext('2d');
   const disp = new Map();
   const fx = [];
   const feed = [];
+  const punch = new Map();
   let banner = null;
   let cam = { x: WORLD.w / 2, y: WORLD.h / 2 };
   let lastDraw = performance.now();
@@ -20,6 +21,13 @@ export function createRenderer(canvas, map) {
   function onSnapshot(s) {
     lastSnap = s;
     snapAt = performance.now();
+
+    for (const p of s.players) {
+      const r = punch.get(p.id);
+      if (!r) punch.set(p.id, { n: p.punches, t0: -1e9 });
+      else if (r.n !== p.punches) { r.n = p.punches; r.t0 = snapAt; }
+    }
+
     for (const e of s.events) {
       if (e.type === 'explosion') fx.push({ x: e.x, y: e.y, r: e.r, t0: snapAt });
       else if (e.type === 'kill') feed.push({ text: e.killer ? `${nameOf(s, e.killer)} eliminated ${nameOf(s, e.victim)}` : `${nameOf(s, e.victim)} died`, t0: snapAt });
@@ -92,7 +100,7 @@ export function createRenderer(canvas, map) {
       if (l.kind === 'gun' || l.kind === 'ammo') { ctx.fillStyle = '#000'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText((l.weapon || '')[0].toUpperCase(), l.x, l.y + 3); }
     }
     if (s.drop) {
-      const fall = Math.max(0, (s.drop.landAt - s.t) / 15);
+      const fall = Math.max(0, (s.drop.landAt - s.t) / DROP.fall);
       const y = s.drop.y - fall * 500;
       ctx.fillStyle = s.drop.landed ? '#8d6e63' : '#fff';
       ctx.strokeStyle = '#d32f2f'; ctx.lineWidth = 4;
@@ -107,8 +115,15 @@ export function createRenderer(canvas, map) {
       ctx.save();
       ctx.translate(d.x, d.y); ctx.rotate(d.a);
       if (p.cur === 'fists') {
+        const r = punch.get(p.id);
+        const ph = r ? (now - r.t0) / 250 : 1;
+        const ext = ph < 1 ? Math.sin(ph * Math.PI) * 22 : 0;
+        const right = r && r.n % 2 === 0;
         ctx.fillStyle = '#f1c27d';
-        ctx.beginPath(); ctx.arc(14, -9, 5, 0, 7); ctx.arc(14, 9, 5, 0, 7); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(14 + (right ? 0 : ext), -9, 5, 0, 7);
+        ctx.arc(14 + (right ? ext : 0), 9, 5, 0, 7);
+        ctx.fill();
       } else {
         ctx.fillStyle = GUN_COLORS[p.cur] || '#ccc';
         ctx.fillRect(6, -3, p.cur === 'pistol' ? 18 : 28, 6);

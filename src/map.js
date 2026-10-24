@@ -1,5 +1,3 @@
-import { WORLD } from './config.js';
-
 export function mulberry32(seed) {
   let a = seed >>> 0;
   return function () {
@@ -13,18 +11,18 @@ export function mulberry32(seed) {
 
 const WALL = 12;
 const DOOR = 80;
-const hits = (a, b, m = 0) => a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y;
+const hits = (a, b, m = 0) => 
+    a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y;
 
 // Deterministic map generation: host and clients build the same map from the seed.
 // Obstacles: walls (indestructible), furniture and barrels (destructible, hold loot).
-export function generateMap(seed) {
-  const rnd = mulberry32(seed);
-  const between = (a, b) => a + rnd() * (b - a);
-  const obstacles = [];
-  const houses = [];
-  const add = (kind, x, y, w, h, hp, extra = {}) => obstacles.push({ id: obstacles.length, kind, x, y, w, h, hp, ...extra });
+export function generateMap(seed, WORLD) {
+  const scale = (WORLD.w * WORLD.h) / (3200 * 3200);
+  const maxHouses = Math.round(16 * scale);
+  const maxBarrels = Math.round(60 * scale);
+  const maxBushes = Math.round(70 * scale);
 
-  for (let tries = 0; tries < 400 && houses.length < 16; tries++) {
+  for (let tries = 0; tries < 400 && houses.length < maxHouses; tries++) {
     const w = Math.round(between(220, 320));
     const h = Math.round(between(220, 320));
     const house = { x: Math.round(between(150, WORLD.w - 150 - w)), y: Math.round(between(150, WORLD.h - 150 - h)), w, h };
@@ -57,14 +55,14 @@ export function generateMap(seed) {
   }
 
   const free = (r, margin) => !houses.some((o) => hits(r, o, margin));
-  for (let i = 0, tries = 0; i < 60 && tries < 1000; tries++) {
+  for (let i = 0, tries = 0; i < maxBarrels && tries < 1000 * scale; tries++) {
     const b = { x: Math.round(between(40, WORLD.w - 70)), y: Math.round(between(40, WORLD.h - 70)), w: 30, h: 30 };
     if (!free(b, 30)) continue;
     add('barrel', b.x, b.y, b.w, b.h, 30);
     i++;
   }
   const bushes = [];
-  for (let i = 0, tries = 0; i < 70 && tries < 1000; tries++) {
+  for (let i = 0, tries = 0; i < maxBushes && tries < 1000 * scale; tries++) {
     const x = Math.round(between(40, WORLD.w - 40));
     const y = Math.round(between(40, WORLD.h - 40));
     if (!free({ x: x - 26, y: y - 26, w: 52, h: 52 }, 10)) continue;

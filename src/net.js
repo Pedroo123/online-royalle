@@ -57,8 +57,8 @@ export function createHost({ serverName, maxPlayers, playerName, onLobby, onStar
       if (game) return;
       const seed = (Math.random() * 0xffffffff) >>> 0;
       game = new Game({ seed, players: players.map(({ id, name }) => ({ id, name })) });
-      broadcast({ t: 'start', seed });
-      onStart({ seed });
+      broadcast({ t: 'start', seed, count: players.length });
+      onStart({ seed, count: players.length });
       let last = performance.now(), acc = 0, ticks = 0;
       timer = setInterval(() => {
         const now = performance.now();
@@ -93,7 +93,7 @@ export function joinServer({ serverName, playerName, onLobby, onStart, onSnapsho
     conn.on('data', (m) => {
       if (m.t === 'welcome') id = m.id;
       else if (m.t === 'lobby') onLobby(m, id);
-      else if (m.t === 'start') onStart({ seed: m.seed });
+      else if (m.t === 'start') onStart({ seed: m.seed, count: m.count });
       else if (m.t === 'snap') onSnapshot(m.s);
       else if (m.t === 'reject') onError(m.reason);
     });

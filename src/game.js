@@ -5,8 +5,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const round1 = (v) => Math.round(v * 10) / 10;
 const PICKUP_RADIUS = 26;
 
+// Assigns at least 2 squads whenever there are 2+ players.
+// So, they wouldnt be stuck on the same team.
 export function assignSquads(count) {
-  const squads = Math.min(MAX_SQUADS, Math.ceil(count / SQUAD_SIZE));
+  const squads = count < 2 ? 1 : Math.min(MAX_SQUADS, Math.max(2, Math.ceil(count / SQUAD_SIZE)));
   return Array.from({ length: count }, (_, i) => i % squads);
 }
 
@@ -115,7 +117,7 @@ export class Game {
     return Math.hypot(x - clamp(x, o.x, o.x + o.w), y - clamp(y, o.y, o.y + o.h));
   }
 
-  get zone() { return zoneAt(this.t); }
+  get zone() { return zoneAt(this.t, this.zoneCfg); }
   get aliveCount() { return this.players.filter((p) => p.alive).length; }
   player(id) { return this.players.find((p) => p.id === id); }
 
@@ -164,6 +166,11 @@ export class Game {
     if (i.slot && i.slot !== p.cur && (i.slot === 'fists' || p.guns[i.slot])) {
       p.cur = i.slot; p.reload = 0;
     }
+
+    if (z.full || Math.hypot(p.x - z.x, p.y - z.y) > z.r) {
+      p.hp -= this.zoneCfg.dps * dt;
+    }
+
     i.slot = null;
     p.cd = Math.max(0, p.cd - dt);
     p.throwCd = Math.max(0, p.throwCd - dt);
@@ -214,6 +221,7 @@ export class Game {
     const dx = Math.cos(p.a), dy = Math.sin(p.a);
     if (w.melee) {
       p.cd = 1 / w.rate;
+      p.punches++;
       const hit = this._cast(p.x, p.y, p.x + dx * (w.range + PLAYER.radius), p.y + dy * (w.range + PLAYER.radius), p);
       if (hit) this._applyHit(hit, w.dmg, p);
       return;
@@ -337,18 +345,13 @@ export class Game {
   }
 
   _stepDrop() {
-    if (!this.drop && this.t >= DROP.at) {
-      const alive = this.players.filter((p) => p.alive);
+    if (this.t >= this.nextDropAt) {
+      this.nextDropAt += DROP.interval;
       const z = this.zone;
-      let best = null, bestD = -1;
-      for (let n = 0; n < 300; n++) {
-        const a = this.rng() * Math.PI * 2, r = Math.sqrt(this.rng()) * Math.max(0, z.r - 120);
-        const x = z.x + Math.cos(a) * r, y = z.y + Math.sin(a) * r;
-        const d = Math.min(Infinity, ...alive.map((p) => Math.hypot(p.x - x, p.y - y)));
-        if (d > bestD) { best = { x, y }; bestD = d; }
-        if (d >= DROP.minDistance) break;
-      }
-      this.drop = { x: Math.round(best.x), y: Math.round(best.y), landAt: this.t + DROP.fall, landed: false };
+      const a = this.rng() * Math.PI * 2, r = Math.sqrt(this.rng()) * Math.max(0, z.r - 120);
+      const x = clamp(z.x + Math.cos(a) * r, 60, this.world.w - 60);
+      const y = clamp(z.y + Math.sin(a) * r, 60, this.world.h - 60);
+      this.drop = { x: Math.round(x), y: Math.round(y), landAt: this.t + DROP.fall, landed: false };
       this.events.push({ type: 'drop', x: this.drop.x, y: this.drop.y });
     }
     if (this.drop && !this.drop.landed && this.t >= this.drop.landAt) {
@@ -387,7 +390,7 @@ export class Game {
       const nx = g.x + g.vx * dt, ny = g.y + g.vy * dt;
       const hit = this._cast(g.x, g.y, nx, ny, null, true);
       if (hit) { g.x += (nx - g.x) * hit.t * 0.9; g.y += (ny - g.y) * hit.t * 0.9; g.vx = g.vy = 0; }
-      else { g.x = clamp(nx, 0, WORLD.w); g.y = clamp(ny, 0, WORLD.h); }
+      else { g.x = clamp(nx, 0, this.world.w); g.y = clamp(ny, 0, this.world.h); }
       const f = Math.pow(0.05, dt);
       g.vx *= f; g.vy *= f;
       g.fuse -= dt;
@@ -435,7 +438,7 @@ export class Game {
       t: round1(this.t), over: this.over, zone: this.zone, drop: this.drop,
       players: this.players.map((p) => {
         const g = p.guns[p.cur];
-        return { id: p.id, name: p.name, squad: p.squad, x: round1(p.x), y: round1(p.y), a: Math.round(p.a * 100) / 100, hp: Math.ceil(p.hp), vest: Math.ceil(p.vest), alive: p.alive, cur: p.cur, mag: g ? g.mag : null, reserve: g ? g.reserve : null, gren: p.gren, reloading: p.reload > 0, kills: p.kills, guns: Object.keys(p.guns) };
+        return { id: p.id, name: p.name, squad: p.squad, x: round1(p.x), y: round1(p.y), a: Math.round(p.a * 100) / 100, hp: Math.ceil(p.hp), vest: Math.ceil(p.vest), alive: p.alive, cur: p.cur, mag: g ? g.mag : null, reserve: g ? g.reserve : null, gren: p.gren, reloading: p.reload > 0, kills: p.kills, punches: p.punches, guns: Object.keys(p.guns) };
       }),
       bullets: this.bullets.map((b) => ({ x: round1(b.x), y: round1(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy) })),
       grenades: this.grenades.map((g) => ({ x: round1(g.x), y: round1(g.y) })),

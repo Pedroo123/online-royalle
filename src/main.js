@@ -31,7 +31,7 @@ function renderLobby(l, isHost) {
 
 const callbacks = (isHost) => ({
   onLobby: (l) => renderLobby(l, isHost),
-  onStart: ({ seed }) => beginMatch(seed),
+  onStart: ({ seed, count }) => beginMatch(seed, count),
   onSnapshot: (s) => { renderer && renderer.onSnapshot(s); if (s.over && s.board) showBoard(s.board); },
   onError: fail,
   onClose: () => fail('Disconnected from the server.'),
@@ -68,10 +68,11 @@ const keys = new Set();
 const mouse = { x: 0, y: 0, down: false };
 let pending = { reload: false, grenade: false, slot: null };
 
-function beginMatch(seed) {
+function beginMatch(seed, count) {
   started = true;
-  map = generateMap(seed);
-  renderer = createRenderer(canvas, map);
+  const world = worldFor(count);
+  map = generateMap(seed, world);
+  renderer = createRenderer(canvas, map, world);
   hideAll();
   requestAnimationFrame(frame);
   setInterval(sendInput, 50);

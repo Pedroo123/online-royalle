@@ -1,20 +1,21 @@
-// Shared constants for the whole game (host simulation + client rendering).
+/**
+ * Exported constants for the game configuration
+ * These constants are used throughout the game to ensure consistent behavior and easy adjustments.
+ * We have some functions here, only include stuff that are global nature.
+ */
 
-export const WORLD = { w: 3200, h: 3200 };
+// ** Constants **
 export const TICK = 30; // simulation ticks per second
 export const SNAP_RATE = 20; // snapshots per second sent to clients
-
 export const SQUAD_SIZE = 3;
 export const MAX_SQUADS = 7;
 export const MAX_PLAYERS = SQUAD_SIZE * MAX_SQUADS;
-
 export const PLAYER = { radius: 14, speed: 190, hp: 100 };
-
 export const VEST_PER_PICKUP = 10;
 export const VEST_MAX = 50;
 export const GRENADE_MAX = 2;
 
-// Weapons. `mag` is the magazine size, `dmg` is the damage per bullet/pellet/hit,
+// Weapons. `mag` is the magazine size, `dmg` is the damage per bullet,
 // `rate` is shots per second, `spread` is the total cone angle in radians.
 export const WEAPONS = {
   fists: { name: 'Fists', melee: true, dmg: 6, rate: 2, range: 40 },
@@ -27,16 +28,30 @@ export const WEAPON_ORDER = ['fists', 'pistol', 'shotgun', 'm4a1', 'smg'];
 
 export const GRENADE = { fuse: 2, radius: 130, dmg: 90, speed: 900, cooldown: 0.5 };
 
-// Storm / safe zone. The zone closes every 3 minutes and the whole map is
-// contaminated after 12 minutes. Anything outside the zone takes 5 hp/s.
+// Safe zone: the match starts fully safe, then closes every `interval` seconds
+// (taking `closeTime` seconds to shrink). 
+// Outside the zone: `dps` hp/s.
 export const ZONE = {
-  center: { x: WORLD.w / 2, y: WORLD.h / 2 },
-  radii: [1600, 1150, 750, 380, 0],
-  interval: 180,
-  closeTime: 20, // seconds spent closing, ending exactly on each interval mark
-  maxTime: 720,
-  dps: 5,
+  interval: 120,
+  closeTime: 20,
+  dps: 5
 };
 
-// One supply drop per match, at least `minDistance` from every living player.
-export const DROP = { at: 60, fall: 15, minDistance: 430 };
+// One supply drop every `interval` seconds, at a random point inside the safe zone.
+export const DROP = { interval: 300, fall: 15 };
+
+// ** Functions **
+export function worldSizeBasedOnPlayers(players) {
+  const side = Math.min(5600, 2000 + 200 * players);
+  return { w: side, h: side };
+}
+
+export function zoneBehavior(world) {
+  const { w, h } = world;
+
+  return {
+    ...ZONE,
+    center: { x: w / 2, y: h / 2 },
+    radii: [Math.hypot(w, h) / 2, w * 0.36, w * 0.24, w * 0.12, 0]
+  }
+}
