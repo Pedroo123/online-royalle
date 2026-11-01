@@ -4,7 +4,7 @@ html, body { margin: 0; height: 100%; background: #111; color: #eee; font-family
 .hidden { display: none !important; }
 h1, h2 { margin-top: 0; }
 label { display: block; margin: 8px 0; }
-input { width: 100%; padding: 6px; box-sizing: border-box; margin-top: 3px; }
+input, select { width: 100%; padding: 6px; box-sizing: border-box; margin-top: 3px; background: #111; color: #eee; border: 1px solid #555; border-radius: 4px; }
 fieldset { margin: 12px 0; border: 1px solid #555; border-radius: 6px; }
 button { padding: 8px 16px; cursor: pointer; font-size: 15px; margin-top: 6px; }
 .hint { color: #aaa; font-size: 13px; }

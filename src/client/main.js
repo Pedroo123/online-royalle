@@ -12,6 +12,19 @@ let started = false;
 
 const show = (id) => ['menu', 'lobby', 'results'].forEach((p) => $(p).classList.toggle('hidden', p !== id));
 const hideAll = () => show(null);
+const hostMode = $('hostMode');
+const hostMax = $('hostMax');
+
+hostMode.addEventListener('change', () => {
+  const zombies = hostMode.value === 'zombies';
+  const max = zombies ? 4 : MAX_PLAYERS;
+  hostMax.max = String(max);
+  $('hostMaxLabel').firstChild.textContent = `Max players (1-${max}) `;
+  if (+hostMax.value > max) hostMax.value = String(max);
+  $('modeHint').textContent = zombies
+    ? 'Survive endless hordes together. 1–4 players; a boss appears on horde 10 and every 10 hordes after.'
+    : 'Last player standing wins. Up to 21 players.';
+});
 
 function fail(msg) {
   if (started) { alert(msg); location.reload(); return; }
@@ -22,7 +35,8 @@ function fail(msg) {
 
 function renderLobby(l, isHost) {
   show('lobby');
-  $('lobbyTitle').textContent = `Server "${l.server}" — ${l.players.length}/${l.max} players`;
+  const modeName = l.mode === 'zombies' ? 'Zombie Survival' : 'Battle Royale';
+  $('lobbyTitle').textContent = `${modeName} · "${l.server}" — ${l.players.length}/${l.max} players`;
   $('lobbyList').innerHTML = '';
   for (const p of l.players) { const li = document.createElement('li'); li.textContent = p.name; $('lobbyList').appendChild(li); }
   $('startBtn').classList.toggle('hidden', !isHost);
@@ -42,8 +56,9 @@ $('createBtn').onclick = () => {
   if (!serverName || !/[a-z0-9]/i.test(serverName)) return fail('Enter a server name (letters or numbers).');
   if (typeof window.Peer !== 'function') return fail('Could not load PeerJS. Check your internet connection and reload the page.');
   $('menuError').textContent = '';
+  const mode = hostMode.value;
   try {
-    sess = createHost({ ...callbacks(true), serverName, maxPlayers: +$('hostMax').value || MAX_PLAYERS, playerName: $('playerName').value });
+    sess = createHost({ ...callbacks(true), serverName, maxPlayers: +hostMax.value || MAX_PLAYERS, playerName: $('playerName').value, mode });
   } catch (error) {
     fail(`Could not create the server: ${error.message}`);
   }
@@ -76,7 +91,7 @@ function showBoard(board) {
 // ---- match + input ----
 const keys = new Set();
 const mouse = { x: 0, y: 0, down: false };
-let pending = { reload: false, grenade: false, slot: null };
+let pending = { reload: false, grenade: false, selectBox: false, place: false, slot: null };
 
 function beginMatch(seed, count) {
   started = true;
@@ -98,7 +113,7 @@ function sendInput() {
     fire: mouse.down,
     ...pending,
   });
-  pending = { reload: false, grenade: false, slot: null };
+  pending = { reload: false, grenade: false, selectBox: false, place: false, slot: null };
 }
 
 function frame() {
@@ -112,12 +127,17 @@ addEventListener('keydown', (e) => {
   keys.add(k);
   if (k === 'r') pending.reload = true;
   if (k === 'g') pending.grenade = true;
+  if (k === 'b') pending.selectBox = true;
   if (/^[1-5]$/.test(k)) pending.slot = WEAPON_ORDER[+k - 1];
 });
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
-canvas.addEventListener('pointerdown', (e) => { if (e.button === 0) mouse.down = true; });
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0) return;
+  if (renderer?.isBoxSelected(sess?.id)) pending.place = true;
+  else mouse.down = true;
+});
 addEventListener('pointerup', (e) => { if (e.button === 0) mouse.down = false; });
 addEventListener('pointercancel', () => { mouse.down = false; });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());

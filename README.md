@@ -8,6 +8,7 @@ Battle royalle on your browser, simple but fun.
 * Weapons: fists (6 dmg), pistol 9mm (9 rounds, 20), SMG (20 rounds, 8), M4A1 (12 rounds, 15), shotgun (8 pellets in a cone, 11 each, strongest).
 * Safe zone closes every 3 minutes; outside it (and everywhere after 12 minutes) you lose 5 hp/s (this bypasses vests). Vests absorb bullet and explosion damage before health. Teammates don't hurt each other with bullets; explosions hurt everyone in the radius.
 * Last player standing wins; a scoreboard is shown at the end.
+* Zombie Survival is a co-op mode for 1–4 players with endless hordes. Horde 1 has 7 zombies at 50 HP; hordes 2–9 and 11 onward have 7 × the horde number at 100 HP. Horde 10 is one 700 HP boss; every tenth horde after adds another boss. Normal zombies deal 10 damage per punch; bosses deal 35. Kills have independent 10% ammo and 8% vest drop chances.
 
 Controls: WASD move · mouse aim · click fire/punch · R reload · 1-5 select weapon · G throw grenade.
 

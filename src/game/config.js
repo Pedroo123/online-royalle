@@ -28,6 +28,25 @@ export const WEAPON_ORDER = ['fists', 'pistol', 'shotgun', 'm4a1', 'smg'];
 
 export const GRENADE = { fuse: 2, radius: 130, dmg: 90, speed: 900, cooldown: 0.5 };
 
+export const ZOMBIE = {
+  maxPlayers: 4,
+  firstHordeCount: 7,
+  firstHordeHp: 50,
+  hordeCountMultiplier: 7,
+  normalHp: 100,
+  normalDamage: 5,
+  normalDamageScalePerWave: 0.003,
+  normalSpeed: 72,
+  separation: 2,
+  spawnMargin: 120,
+  formationSpacing: 30,
+  bossHp: 700,
+  bossDamage: 35,
+  bossSpeed: 55,
+  bossEvery: 10,
+  hordeDelay: 30,
+};
+
 // Safe zone: the match starts fully safe, then closes every `interval` seconds
 // (taking `closeTime` seconds to shrink). 
 // Outside the zone: `dps` hp/s.
@@ -38,7 +57,9 @@ export const ZONE = {
 };
 
 // One supply drop every `interval` seconds, at a random point inside the safe zone.
-export const DROP = { interval: 300, fall: 15 };
+export const DROP = { at: 300, interval: 300, fall: 15 };
+
+export const BOX = { wood: 2, hp: 20, size: 42, placementRange: 54 };
 
 // ** Functions **
 export function worldFor(players) {

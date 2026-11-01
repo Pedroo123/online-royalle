@@ -11,12 +11,19 @@
 
   <div id="menu" class="panel">
     <h1>Online Royalle</h1>
-    <p class="hint">No account needed. Squads of 3, up to 7 squads. Last one standing wins.</p>
+    <p class="hint">No account needed. Play Battle Royale or survive endless zombie hordes with up to 4 players.</p>
     <label>Your name <input id="playerName" maxlength="16" value="Player"></label>
     <fieldset>
       <legend>Create a server (you host it)</legend>
       <label>Server name <input id="hostName" maxlength="24" placeholder="my-server"></label>
-      <label>Max players (1-21) <input id="hostMax" type="number" min="1" max="21" value="21"></label>
+      <label>Game mode
+        <select id="hostMode">
+          <option value="battle-royale">Battle Royale</option>
+          <option value="zombies">Zombie Survival</option>
+        </select>
+      </label>
+      <p id="modeHint" class="hint">Last player standing wins. Up to 21 players.</p>
+      <label id="hostMaxLabel">Max players (1-21) <input id="hostMax" type="number" min="1" max="21" value="21"></label>
       <button id="createBtn">Create &amp; go</button>
     </fieldset>
     <fieldset>
@@ -25,7 +32,7 @@
       <button id="joinBtn">Join</button>
     </fieldset>
     <p id="menuError" class="error"></p>
-    <p class="hint">Controls: WASD move · mouse aim · click fire / punch · R reload · 1-5 weapons · G grenade.<br>
+    <p class="hint">Controls: WASD move · mouse aim · click fire / punch · R reload · 1-5 weapons · G grenade · B select zombie barricade (2 wood), then click to place.<br>
       Break barrels, furniture and search bushes for loot. Keep the host's tab open and in the foreground.</p>
   </div>
 

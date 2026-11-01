@@ -2,7 +2,7 @@
 // server is the host: the host's browser runs the authoritative simulation and
 // streams snapshots to the other players. No account or dedicated server needed.
 import { Game } from '../game/game.js';
-import { TICK, SNAP_RATE, MAX_PLAYERS } from '../game/config.js';
+import { TICK, SNAP_RATE, MAX_PLAYERS, ZOMBIE } from '../game/config.js';
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 export const peerIdFor = (serverName) => 'orb-royale-' + slug(serverName);
@@ -14,15 +14,16 @@ function errorText(e) {
   return 'Connection error: ' + (e.type || e.message || e);
 }
 
-export function createHost({ serverName, maxPlayers, playerName, onLobby, onStart, onSnapshot, onError }) {
-  const max = Math.max(1, Math.min(MAX_PLAYERS, Math.floor(maxPlayers) || MAX_PLAYERS));
+export function createHost({ serverName, maxPlayers, playerName, mode = 'battle-royale', onLobby, onStart, onSnapshot, onError }) {
+  const maxAllowed = mode === 'zombies' ? ZOMBIE.maxPlayers : MAX_PLAYERS;
+  const max = Math.max(1, Math.min(maxAllowed, Math.floor(maxPlayers) || maxAllowed));
   const peer = new Peer(peerIdFor(serverName));
   const players = [{ id: 'p1', name: cleanName(playerName), conn: null }];
   let nextId = 2;
   let game = null;
   let timer = null;
 
-  const lobby = () => ({ t: 'lobby', server: serverName, max, players: players.map((p) => ({ id: p.id, name: p.name })) });
+  const lobby = () => ({ t: 'lobby', server: serverName, mode, max, players: players.map((p) => ({ id: p.id, name: p.name })) });
   const broadcast = (m) => players.forEach((p) => p.conn && p.conn.open && p.conn.send(m));
   const publishLobby = () => { broadcast(lobby()); onLobby(lobby()); };
 
@@ -56,9 +57,9 @@ export function createHost({ serverName, maxPlayers, playerName, onLobby, onStar
     start() {
       if (game) return;
       const seed = (Math.random() * 0xffffffff) >>> 0;
-      game = new Game({ seed, players: players.map(({ id, name }) => ({ id, name })) });
-      broadcast({ t: 'start', seed, count: players.length });
-      onStart({ seed, count: players.length });
+      game = new Game({ seed, players: players.map(({ id, name }) => ({ id, name })), mode });
+      broadcast({ t: 'start', seed, count: players.length, mode });
+      onStart({ seed, count: players.length, mode });
       let last = performance.now(), acc = 0, ticks = 0;
       timer = setInterval(() => {
         const now = performance.now();
@@ -93,7 +94,7 @@ export function joinServer({ serverName, playerName, onLobby, onStart, onSnapsho
     conn.on('data', (m) => {
       if (m.t === 'welcome') id = m.id;
       else if (m.t === 'lobby') onLobby(m, id);
-      else if (m.t === 'start') onStart({ seed: m.seed, count: m.count });
+      else if (m.t === 'start') onStart({ seed: m.seed, count: m.count, mode: m.mode || 'battle-royale' });
       else if (m.t === 'snap') onSnapshot(m.s);
       else if (m.t === 'reject') onError(m.reason);
     });
