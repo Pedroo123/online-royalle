@@ -16,3 +16,10 @@ Controls: WASD move · mouse aim · click fire/punch · R reload · 1-5 select w
 npm start        # serves the folder on http://localhost:8080 (any static server works)
 npm test         # game rule tests
 ```
+
+`npm start` serves the browser app; use **Create a server** in the menu to host a multiplayer match. Match signaling uses PeerJS, so the browser needs an internet connection.
+
+## Project layout
+* `src/client/` — browser input, rendering, and PeerJS networking.
+* `src/game/` — game rules, map generation, and shared configuration.
+* `test/` — automated game-rule tests.

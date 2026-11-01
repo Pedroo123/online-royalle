@@ -101,7 +101,7 @@ export class Game {
     this.players = players.map((pl, i) => ({
       id: pl.id, name: pl.name, squad: squads[i], x: 0, y: 0, a: 0,
       hp: PLAYER.hp, vest: 0, alive: true, cur: 'fists', guns: {}, gren: 0,
-      cd: 0, reload: 0, throwCd: 0, kills: 0, damage: 0, placement: 0, diedAt: 0,
+      cd: 0, reload: 0, throwCd: 0, kills: 0, damage: 0, punches: 0, placement: 0, diedAt: 0,
       in: { mx: 0, my: 0, aim: 0, fire: false, reload: false, slot: null, grenade: false },
     }));
     const spawnAngle = this.rng() * Math.PI * 2;

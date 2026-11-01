@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, assignSquads, zoneAt } from '../src/game.js';
-import { WEAPONS, DROP, GRENADE } from '../src/config.js';
+import { Game, assignSquads, zoneAt } from '../src/game/game.js';
+import { WEAPONS, DROP, GRENADE } from '../src/game/config.js';
 
 const mk = (n = 2, seed = 1) => new Game({ seed, players: Array.from({ length: n }, (_, i) => ({ id: 'p' + i, name: 'P' + i })) });
 const run = (g, secs) => { for (let i = 0; i < secs * 30; i++) g.step(1 / 30); };
@@ -23,6 +23,25 @@ test('players start with fists only', () => {
   const p = mk().players[0];
   assert.equal(p.cur, 'fists');
   assert.deepEqual(p.guns, {});
+  assert.equal(p.punches, 0);
+});
+
+test('fists damage enemies on click and stop attacking on release', () => {
+  const g = mk(); open(g);
+  const [a, b] = g.players;
+  a.x = 1000; a.y = 1000;
+  b.x = 1045; b.y = 1000;
+
+  g.setInput('p0', { aim: 0, fire: true });
+  g.step(1 / 30);
+  assert.equal(b.hp, 94);
+  assert.equal(a.damage, 6);
+  assert.equal(a.punches, 1);
+
+  g.setInput('p0', { aim: 0, fire: false });
+  run(g, 1);
+  assert.equal(b.hp, 94);
+  assert.equal(a.punches, 1);
 });
 
 test('weapon balance: fists lowest, shotgun strongest burst, smg weaker than m4a1', () => {

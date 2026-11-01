@@ -1,4 +1,4 @@
-import { WEAPONS, WEAPON_ORDER, PLAYER, VEST_MAX, DROP } from './config.js';
+import { WEAPONS, WEAPON_ORDER, PLAYER, VEST_MAX, DROP } from '../game/config.js';
 
 export const SQUAD_COLORS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#42d4f4', '#f032e6'];
 const GUN_COLORS = { pistol: '#ddd', shotgun: '#c98', smg: '#9cf', m4a1: '#333' };

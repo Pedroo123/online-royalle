@@ -1,7 +1,7 @@
-import { generateMap } from './map.js';
+import { generateMap } from '../game/map.js';
 import { createHost, joinServer } from './net.js';
 import { createRenderer, SQUAD_COLORS } from './render.js';
-import { WEAPON_ORDER, MAX_PLAYERS, worldFor } from './config.js';
+import { WEAPON_ORDER, MAX_PLAYERS, worldFor } from '../game/config.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('game');
@@ -40,14 +40,24 @@ const callbacks = (isHost) => ({
 $('createBtn').onclick = () => {
   const serverName = $('hostName').value.trim();
   if (!serverName || !/[a-z0-9]/i.test(serverName)) return fail('Enter a server name (letters or numbers).');
+  if (typeof window.Peer !== 'function') return fail('Could not load PeerJS. Check your internet connection and reload the page.');
   $('menuError').textContent = '';
-  sess = createHost({ ...callbacks(true), serverName, maxPlayers: +$('hostMax').value || MAX_PLAYERS, playerName: $('playerName').value });
+  try {
+    sess = createHost({ ...callbacks(true), serverName, maxPlayers: +$('hostMax').value || MAX_PLAYERS, playerName: $('playerName').value });
+  } catch (error) {
+    fail(`Could not create the server: ${error.message}`);
+  }
 };
 $('joinBtn').onclick = () => {
   const serverName = $('joinName').value.trim();
   if (!serverName || !/[a-z0-9]/i.test(serverName)) return fail('Enter the server name to join.');
+  if (typeof window.Peer !== 'function') return fail('Could not load PeerJS. Check your internet connection and reload the page.');
   $('menuError').textContent = '';
-  sess = joinServer({ ...callbacks(false), serverName, playerName: $('playerName').value });
+  try {
+    sess = joinServer({ ...callbacks(false), serverName, playerName: $('playerName').value });
+  } catch (error) {
+    fail(`Could not join the server: ${error.message}`);
+  }
 };
 $('startBtn').onclick = () => sess && sess.start && sess.start();
 $('againBtn').onclick = () => location.reload();
@@ -107,6 +117,10 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => { keys.clear(); mouse.down = false; });
 addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
-canvas.addEventListener('mousedown', () => { mouse.down = true; });
-addEventListener('mouseup', () => { mouse.down = false; });
+canvas.addEventListener('pointerdown', (e) => { if (e.button === 0) mouse.down = true; });
+addEventListener('pointerup', (e) => { if (e.button === 0) mouse.down = false; });
+addEventListener('pointercancel', () => { mouse.down = false; });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { keys.clear(); mouse.down = false; }
+});

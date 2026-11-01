@@ -1,8 +1,8 @@
 // Peer-to-peer networking (WebRTC through PeerJS). The player who creates a
 // server is the host: the host's browser runs the authoritative simulation and
 // streams snapshots to the other players. No account or dedicated server needed.
-import { Game } from './game.js';
-import { TICK, SNAP_RATE, MAX_PLAYERS } from './config.js';
+import { Game } from '../game/game.js';
+import { TICK, SNAP_RATE, MAX_PLAYERS } from '../game/config.js';
 
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 export const peerIdFor = (serverName) => 'orb-royale-' + slug(serverName);
